@@ -1789,5 +1789,72 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
 })();
 </script>
+<script>
+/* 單手秤料介面 */
+(() => {
+  const $ = id => document.getElementById(id);
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .ing-row > td { padding-top: 1.1rem !important; padding-bottom: 1.1rem !important; }
+    .ing-row { touch-action: manipulation; -webkit-tap-highlight-color: rgba(45,71,57,.15); }
+    body.working #viewWork { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+    body.compact > header { visibility: hidden; }
+    #miniBar, #dock { display: none; position: fixed; left: 0; right: 0; z-index: 40; background: #fff; }
+    body.compact #miniBar { display: flex; top: 0; gap: 12px; justify-content: space-between; align-items: center;
+      padding: calc(.75rem + env(safe-area-inset-top)) 1rem .75rem; border-bottom: 1px solid #D6DFD9; }
+    body.working #dock { display: grid; bottom: 0; grid-template-columns: 1fr 1fr; gap: 12px;
+      padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); border-top: 1px solid #D6DFD9; }
+    #dock button { min-height: 52px; border-radius: 999px; font-size: 16px; font-weight: 600; }
+  </style>`);
+  document.body.insertAdjacentHTML('beforeend', `
+    <div id="miniBar"><span id="miniName" class="font-semibold text-ink truncate"></span><span id="miniTotal" class="font-semibold text-forest tabular-nums shrink-0 text-lg"></span></div>
+    <div id="dock">
+      <button id="dockBack" type="button" class="bg-sagebg text-forest">← 返回</button>
+      <button id="dockReset" type="button" class="bg-forest text-white">重置勾選</button>
+    </div>`);
+
+  const working = () => !$('viewWork').classList.contains('hidden');
+  let homeY = 0, was = false;
+
+  const update = () => {
+    const on = working();
+    document.body.classList.toggle('working', on);
+    // 用兩個門檻避免在臨界點閃動
+    const compact = on && window.scrollY > (document.body.classList.contains('compact') ? 100 : 180);
+    document.body.classList.toggle('compact', compact);
+    $('miniName').textContent = $('activeRecipeTitle').textContent;
+    $('miniTotal').textContent = '總計 ' + $('footFinalTotal').textContent;
+  };
+
+  // 記住首頁捲動位置
+  $('btnStartCalc').addEventListener('click', () => { homeY = window.scrollY; }, true);
+  new MutationObserver(() => {
+    const on = working();
+    if (was && !on) setTimeout(() => window.scrollTo(0, homeY), 0);
+    was = on;
+    update();
+  }).observe($('viewWork'), { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(update).observe($('footFinalTotal'), { childList: true });
+  window.addEventListener('scroll', update, { passive: true });
+
+  $('dockBack').addEventListener('click', () => $('btnBackToHome').click());
+  $('dockReset').addEventListener('click', () => {
+    if (confirm('確定清除所有勾選？')) $('btnResetChecks').click();
+  });
+
+  // 右滑返回
+  let start = null;
+  $('viewWork').addEventListener('touchstart', e => {
+    start = e.touches.length === 1 && !e.target.closest('input, select, textarea')
+      ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
+  }, { passive: true });
+  $('viewWork').addEventListener('touchend', e => {
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
+    if (dx > 100 && Math.abs(dy) < 50 && Date.now() - start.t < 600) $('btnBackToHome').click();
+    start = null;
+  }, { passive: true });
+  update();
+})();
+</script>
 </body>
 </html>
