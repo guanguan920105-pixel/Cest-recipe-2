@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C'EST C'EST｜內場配方換算</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvas: '#F8F9F7',
+            paper: '#FFFFFF',
+            borderline: '#D6DFD9',
+            sagebg: '#EBF0EC',
+            sage: '#7A9184',
+            forest: {
+              DEFAULT: '#2D4739',
+              dark: '#21352A',
+              light: '#3E5F4D'
+            },
+            ink: {
+              DEFAULT: '#1E2B24',
+              muted: '#4E6056',
+              subtle: '#7A8B82'
+            }
+          },
+          fontFamily: {
+            display: ['"Noto Serif TC"', 'Georgia', 'serif'],
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F8F9F7;
+      color: #1E2B24;
+      -webkit-tap-highlight-color: transparent;
+      font-feature-settings: "tnum" on, "lnum" on;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* 大字秤料模式樣式 */
+    body.large-mode .ing-name {
+      font-size: 1.125rem;
+      line-height: 1.45;
+    }
+    body.large-mode .ing-weight {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+    body.large-mode .ing-row td {
+      padding-top: 1.1rem;
+      padding-bottom: 1.1rem;
+    }
+    /* 已勾選樣式 */
+    .ing-row.checked {
+      background-color: #F2F5F3;
+      opacity: 0.6;
+    }
+    .ing-row.checked .ing-name,
+    .ing-row.checked .ing-weight {
+      text-decoration: line-through;
+      color: #7A8B82;
+    }
+    /* 畫面切換動畫 */
+    .view-fade {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #EBF0EC;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #B4C4BA;
+      border-radius: 9999px;
+    }
+    .toast-enter {
+      animation: toastIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 14px) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- 頂部共用導覽列 -->
+  <header class="bg-paper border-b border-borderline sticky top-0 z-30 shadow-sm/40">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- 品牌識別 -->
+      <button id="btnLogoHome" type="button" class="flex items-center gap-3 text-left group">
+        <div class="w-9 h-9 rounded-full bg-forest text-white flex items-center justify-center font-display font-semibold text-sm tracking-wider shrink-0 group-hover:bg-forest-dark transition">
+          CC
+        </div>
+        <div>
+          <h1 class="font-display text-base sm:text-lg font-semibold tracking-wide text-forest leading-none">
+            C'EST C'EST｜內場配方換算
+          </h1>
+          <p class="text-[11px] text-ink-muted mt-0.5">
+            法式甜點工作坊專屬秤料工具
+          </p>
+        </div>
+      </button>
+
+      <!-- 首頁工具按鈕 -->
+      <div id="headerHomeActions" class="flex flex-wrap items-center gap-2">
+        <button id="btnOpenVisionModal" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-full bg-sagebg text-forest border border-sage/40 hover:bg-sage/20 transition active:scale-95">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>拍照辨識新增</span>
+        </button>
+
+        <button id="btnOpenCloudModal" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-full bg-canvas text-ink-muted border border-borderline hover:border-forest hover:text-forest transition active:scale-95">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          <span>雲端同步</span>
+        </button>
+
+        <button id="btnNewRecipe" type="button"
+          class="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-medium rounded-full bg-forest text-white hover:bg-forest-dark transition active:scale-95">
+          <span>＋新增配方</span>
+        </button>
+      </div>
+
+      <!-- 內頁返回按鈕 -->
+      <div id="headerWorkActions" class="hidden flex items-center gap-2">
+        <button id="btnBackToHome" type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-medium rounded-full bg-sagebg text-forest border border-sage/40 hover:bg-forest hover:text-white transition active:scale-95">
+          <span>← 返回重選甜點</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 第一頁：首頁（選擇甜點） ==================== -->
+  <section id="viewHome" class="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col justify-center view-fade">
+    <div class="bg-paper border border-borderline rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+      <div class="text-center space-y-2">
+        <span class="inline-block text-xs font-medium px-3 py-1 rounded-full bg-sagebg text-forest">
+          步驟一：選擇今天要製作的甜點
+        </span>
+        <h2 class="font-display text-2xl sm:text-3xl font-semibold text-ink">
+          請選擇配方
+        </h2>
+        <p class="text-xs sm:text-sm text-ink-muted">
+          可透過關鍵字搜尋或分類篩選，選定後點擊「開始換算」。
+        </p>
+      </div>
+
+      <!-- 關鍵字搜尋框 -->
+      <div>
+        <label for="inputSearchRecipe" class="block text-xs font-semibold text-ink-muted mb-1.5">
+          關鍵字搜尋
+        </label>
+        <div class="relative">
+          <svg class="w-4 h-4 text-ink-subtle absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input id="inputSearchRecipe" type="search" placeholder="輸入甜點名稱或備註，例如：草莓、可麗露..."
+            class="w-full pl-10 pr-9 py-3 text-sm bg-canvas border border-borderline rounded-xl text-ink placeholder:text-ink-subtle focus:outline-none focus:border-forest transition" />
+          <button id="btnClearSearch" type="button" title="清除搜尋"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink p-1 rounded-full">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 第一層：分類篩選按鈕 -->
+      <div class="space-y-2">
+        <span class="block text-xs font-semibold text-ink-muted">分類篩選</span>
+        <div id="categoryPills" class="flex flex-wrap gap-2">
+          <!-- 由 JS 動態產生 -->
+        </div>
+      </div>
+
+      <!-- 第二層：分組下拉式選單 -->
+      <div>
+        <label for="selectRecipeDropdown" class="block text-xs font-semibold text-ink-muted mb-1.5">
+          選擇甜點配方（依分類群組排列）
+        </label>
+        <select id="selectRecipeDropdown"
+          class="w-full px-4 py-3.5 text-base font-semibold bg-canvas border border-borderline rounded-xl text-ink focus:outline-none focus:border-forest transition cursor-pointer">
+          <!-- 由 JS 動態填入分組選項 -->
+        </select>
+        <p id="homeSelectedPreview" class="text-xs text-ink-subtle mt-2 px-1"></p>
+      </div>
+
+      <!-- 確定送出大按鈕 -->
+      <button id="btnStartCalc" type="button"
+        class="w-full py-4 text-base font-semibold text-white bg-forest hover:bg-forest-dark rounded-2xl shadow-sm transition active:scale-[0.98] flex items-center justify-center gap-2">
+        <span>開始換算 →</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== 第二頁：換算與秤料工作頁 ==================== -->
+  <main id="viewWork" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5 view-fade">
+
+    <!-- 當前配方標題與內場輔助工具列 -->
+    <section class="bg-paper border border-borderline rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span id="activeCategoryBadge" class="inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-sagebg text-forest">
+            乳酪 / 蛋糕
+          </span>
+          <span id="activeRecipeNote" class="text-xs text-ink-muted"></span>
+        </div>
+        <h2 id="activeRecipeTitle" class="font-display text-xl sm:text-2xl font-semibold text-ink leading-snug"></h2>
+      </div>
+
+      <!-- 輔助工具按鈕 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnWakeLock" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-full border border-borderline bg-canvas text-ink-muted hover:border-forest transition active:scale-95">
+          <span id="wakeDot" class="w-2 h-2 rounded-full bg-ink-subtle"></span>
+          <span id="wakeLabel">螢幕常亮：關</span>
+        </button>
+
+        <button id="btnLargeMode" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-full border border-borderline bg-canvas text-ink-muted hover:border-forest transition active:scale-95">
+          <span id="largeModeLabel">標準字級</span>
+        </button>
+
+        <button id="btnEditRecipe" type="button"
+          class="px-3 py-2 text-xs font-medium text-ink-muted bg-sagebg hover:bg-borderline/70 rounded-full transition">
+          編輯
+        </button>
+        <button id="btnDeleteRecipe" type="button"
+          class="px-3 py-2 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-full transition">
+          刪除
+        </button>
+      </div>
+    </section>
+
+    <!-- 雙欄工作區 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- 左欄：換算設定區 -->
+      <section class="lg:col-span-5 bg-paper border border-borderline rounded-2xl p-5 space-y-5">
+        <h3 class="font-display text-base font-semibold text-ink pb-2.5 border-b border-borderline">
+          換算設定
+        </h3>
+
+        <!-- 四種換算模式切換 -->
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-ink-muted">計算方式</label>
+          <div class="grid grid-cols-2 gap-1.5 bg-sagebg p-1 rounded-xl">
+            <button data-mode="molds" type="button" class="mode-tab py-2.5 px-2 text-xs font-medium rounded-lg transition">依模數 / 數量</button>
+            <button data-mode="multiplier" type="button" class="mode-tab py-2.5 px-2 text-xs font-medium rounded-lg transition">依倍率</button>
+            <button data-mode="total" type="button" class="mode-tab py-2.5 px-2 text-xs font-medium rounded-lg transition">依目標總重</button>
+            <button data-mode="ingredient" type="button" class="mode-tab py-2.5 px-2 text-xs font-medium rounded-lg transition">依指定原料</button>
+          </div>
+        </div>
+
+        <!-- 對應輸入框 -->
+        <div class="bg-canvas border border-borderline rounded-xl p-4 space-y-3">
+          <!-- 依模數 -->
+          <div id="panel-molds" class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="inputMolds" class="block text-xs text-ink-muted mb-1">模數 / 數量</label>
+              <input id="inputMolds" type="number" min="0.1" step="any" value="1"
+                class="w-full px-3 py-2.5 text-base font-semibold tabular-nums bg-paper border border-borderline rounded-lg focus:outline-none focus:border-forest transition" />
+            </div>
+            <div>
+              <label for="inputMoldWeight" class="block text-xs text-ink-muted mb-1">單模克數 (g)</label>
+              <input id="inputMoldWeight" type="number" min="1" step="any" value="500"
+                class="w-full px-3 py-2.5 text-base font-semibold tabular-nums bg-paper border border-borderline rounded-lg focus:outline-none focus:border-forest transition" />
+            </div>
+          </div>
+
+          <!-- 依倍率 -->
+          <div id="panel-multiplier" class="hidden space-y-2.5">
+            <div>
+              <label for="inputMultiplier" class="block text-xs text-ink-muted mb-1">縮放倍率</label>
+              <input id="inputMultiplier" type="number" min="0.01" step="any" value="1"
+                class="w-full px-3 py-2.5 text-base font-semibold tabular-nums bg-paper border border-borderline rounded-lg focus:outline-none focus:border-forest transition" />
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-mult="0.5" class="mult-chip px-3 py-1.5 text-xs font-medium bg-paper border border-borderline hover:border-forest rounded-full transition">0.5 倍</button>
+              <button type="button" data-mult="1" class="mult-chip px-3 py-1.5 text-xs font-medium bg-paper border border-borderline hover:border-forest rounded-full transition">1 倍</button>
+              <button type="button" data-mult="2" class="mult-chip px-3 py-1.5 text-xs font-medium bg-paper border border-borderline hover:border-forest rounded-full transition">2 倍</button>
+              <button type="button" data-mult="3" class="mult-chip px-3 py-1.5 text-xs font-medium bg-paper border border-borderline hover:border-forest rounded-full transition">3 倍</button>
+              <button type="button" data-mult="5" class="mult-chip px-3 py-1.5 text-xs font-medium bg-paper border border-borderline hover:border-forest rounded-full transition">5 倍</button>
+            </div>
+          </div>
+
+          <!-- 依目標總重 -->
+          <div id="panel-total" class="hidden space-y-1.5">
+            <label for="inputTargetTotal" class="block text-xs text-ink-muted">基礎目標總重 (g，未含耗損)</label>
+            <input id="inputTargetTotal" type="number" min="1" step="any" value="1000"
+              class="w-full px-3 py-2.5 text-base font-semibold tabular-nums bg-paper border border-borderline rounded-lg focus:outline-none focus:border-forest transition" />
+          </div>
+
+          <!-- 依指定原料 -->
+          <div id="panel-ingredient" class="hidden space-y-3">
+            <div>
+              <label for="selectBaseIngredient" class="block text-xs text-ink-muted mb-1">選擇基準原料</label>
+              <select id="selectBaseIngredient"
+                class="w-full px-3 py-2.5 text-sm font-medium bg-paper border border-borderline rounded-lg focus:outline-none focus:border-forest transition">
+              </select>
+            </div>
+            <div>
+              <label for="inputBaseIngWeight" class="block text-xs text-ink-muted mb-1">目標克數 (g)</label>
+              <input id="inputBaseIngWeight" type="number" min="0.1" step="any" value="250"
+                class="w-full px-3 py-2.5 text-base font-semibold tabular-nums bg-paper border border-borderline rounded-lg focus:outline-none focus:border-forest transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 優格生乳酪基底專屬：乾燥草莓粉連動鮮奶油 -->
+        <div id="optYogurtStrawberry" class="hidden bg-sagebg border border-sage/50 rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="inputStrawberryPowder" class="text-xs font-semibold text-forest">德國乾燥草莓粉 (g)</label>
+            <span class="text-[11px] font-medium text-forest/80">自動連動 ×10 鮮奶油</span>
+          </div>
+          <input id="inputStrawberryPowder" type="number" min="0" step="any" value="0" placeholder="輸入克數（0 表示不加）"
+            class="w-full px-3 py-2 text-sm font-semibold tabular-nums bg-paper border border-sage/50 rounded-lg focus:outline-none focus:border-forest" />
+          <p class="text-[11px] text-ink-muted leading-relaxed">
+            每 5g 乾燥草莓粉需額外搭配 50g Elle &amp; Vire 動物性鮮奶油，輸入後會自動加入右側清單。
+          </p>
+        </div>
+
+        <!-- 耗損比例設定 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-ink-muted">耗損比例</label>
+            <span id="lossLabel" class="text-xs font-semibold text-forest tabular-nums">5%</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-loss="0" class="loss-chip py-2.5 text-xs font-semibold rounded-full border transition">0%</button>
+            <button type="button" data-loss="3" class="loss-chip py-2.5 text-xs font-semibold rounded-full border transition">3%</button>
+            <button type="button" data-loss="5" class="loss-chip py-2.5 text-xs font-semibold rounded-full border transition">5%</button>
+            <input id="inputCustomLoss" type="number" min="0" max="100" step="0.5" placeholder="自訂%"
+              class="w-full px-2 py-2 text-center text-xs font-semibold tabular-nums bg-paper border border-borderline rounded-full focus:outline-none focus:border-forest" />
+          </div>
+        </div>
+
+        <!-- 電子秤精度切換 -->
+        <div class="pt-3 border-t border-borderline flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-semibold text-ink-muted">電子秤精度</span>
+          <div class="inline-flex bg-sagebg p-0.5 rounded-full">
+            <button type="button" data-dec="0" class="dec-chip px-3 py-1.5 text-xs font-medium rounded-full transition">整數 1g</button>
+            <button type="button" data-dec="1" class="dec-chip px-3 py-1.5 text-xs font-medium rounded-full transition">小數 1 位 0.1g</button>
+            <button type="button" data-dec="2" class="dec-chip px-3 py-1.5 text-xs font-medium rounded-full transition">精確 0.01g</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右欄：摘要數據、秤料勾選清單、一鍵複製 -->
+      <section class="lg:col-span-7 space-y-4">
+
+        <!-- 關鍵數據摘要列 -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-sagebg border border-sage/50 rounded-2xl p-3.5 sm:p-4">
+            <p class="text-[11px] font-medium text-forest">目標總重（含耗損）</p>
+            <p id="kpiTargetTotal" class="font-display text-base sm:text-xl font-bold text-forest tabular-nums mt-0.5">-</p>
+          </div>
+          <div class="bg-paper border border-borderline rounded-2xl p-3.5 sm:p-4">
+            <p class="text-[11px] text-ink-subtle">換算倍率</p>
+            <p id="kpiMultiplier" class="font-display text-base sm:text-xl font-semibold text-ink tabular-nums mt-0.5">-</p>
+          </div>
+          <div class="bg-paper border border-borderline rounded-2xl p-3.5 sm:p-4">
+            <p class="text-[11px] text-ink-subtle">實際加總 / 尾差</p>
+            <p id="kpiActualTotal" class="font-display text-base sm:text-xl font-semibold text-ink tabular-nums mt-0.5">-</p>
+            <p id="kpiRoundingDiff" class="text-[10px] text-ink-subtle tabular-nums mt-0.5">無尾差</p>
+          </div>
+        </div>
+
+        <!-- 秤料勾選清單與結果表格 -->
+        <div class="bg-paper border border-borderline rounded-2xl overflow-hidden">
+          <div class="px-4 sm:px-5 py-3 bg-sagebg/70 border-b border-borderline flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-semibold text-forest">秤料勾選清單</span>
+              <span id="checklistBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-paper border border-borderline text-ink tabular-nums">
+                已完成 0 / 0 項
+              </span>
+            </div>
+            <button id="btnResetChecks" type="button"
+              class="text-xs font-medium text-forest hover:underline px-2 py-1 rounded-lg hover:bg-sagebg transition">
+              重置勾選
+            </button>
+          </div>
+          <!-- 進度條 -->
+          <div class="w-full h-1.5 bg-sagebg">
+            <div id="checklistProgress" class="h-full bg-forest transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-canvas border-b border-borderline text-[11px] font-semibold text-ink-muted">
+                  <th class="w-12 px-3 py-3 text-center">已秤</th>
+                  <th class="px-3 py-3">原料名稱 / 備註</th>
+                  <th class="px-2 py-3 text-right">佔比 %</th>
+                  <th class="px-2 py-3 text-right hidden sm:table-cell">原配方</th>
+                  <th class="px-4 py-3 text-right">換算後 (g)</th>
+                </tr>
+              </thead>
+              <tbody id="resultTableBody" class="divide-y divide-borderline/70 text-sm">
+                <!-- 由 JS 動態產生 -->
+              </tbody>
+              <tfoot>
+                <tr class="bg-canvas border-t border-borderline font-semibold text-sm">
+                  <td colspan="2" class="px-4 py-3.5 text-ink">總計</td>
+                  <td class="px-2 py-3.5 text-right text-ink-muted tabular-nums">100%</td>
+                  <td id="footOrigTotal" class="px-2 py-3.5 text-right text-ink-subtle tabular-nums hidden sm:table-cell">-</td>
+                  <td id="footFinalTotal" class="px-4 py-3.5 text-right text-forest tabular-nums text-base">-</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- 一鍵複製區 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="btnCopyNotion" type="button"
+            class="flex items-center justify-center gap-2 py-3.5 px-5 text-sm font-medium text-white bg-forest hover:bg-forest-dark rounded-full transition active:scale-[0.98]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            複製 Notion 表格
+          </button>
+          <button id="btnCopyLine" type="button"
+            class="flex items-center justify-center gap-2 py-3.5 px-5 text-sm font-medium text-forest bg-sagebg hover:bg-sage/25 border border-sage/50 rounded-full transition active:scale-[0.98]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
+            複製 LINE 文字
+          </button>
+        </div>
+        <p class="text-[11px] text-center text-ink-subtle">
+          點擊原料列即可打勾標記完成 &middot; 標示「微量」的原料低於 5g，建議改用微量電子秤。
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="border-t border-borderline py-4 text-center mt-auto">
+    <p class="text-xs text-ink-subtle">
+      C'EST C'EST 內場配方換算工具
+    </p>
+  </footer>
+
+  <!-- 視窗：Google Sheets 雲端同步 -->
+  <div id="cloudModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/45 backdrop-blur-sm">
+    <div class="bg-paper border border-borderline rounded-2xl w-full max-w-lg overflow-hidden shadow-xl">
+      <div class="px-6 py-4 border-b border-borderline flex items-center justify-between">
+        <h3 class="font-display text-lg font-semibold text-ink">Google Sheets 雲端同步</h3>
+        <button id="btnCloseCloudModal" type="button" class="p-1.5 text-ink-subtle hover:text-ink rounded-full">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="bg-sagebg rounded-xl p-4 text-xs text-ink-muted space-y-1.5 leading-relaxed">
+          <p class="font-semibold text-forest">同步設定說明：</p>
+          <p>1. 開啟團隊共用的 Google Sheets 試算表，部署 Apps Script 網頁應用程式。</p>
+          <p>2. 將產生的部署網址貼於下方欄位，即可一鍵同步最新配方資料庫。</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="inputSheetUrl" class="block text-xs font-semibold text-ink-muted">部署網址</label>
+          <input id="inputSheetUrl" type="url" placeholder="https://script.google.com/macros/s/..."
+            class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-canvas border border-borderline rounded-xl focus:outline-none focus:border-forest" />
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-ink-subtle bg-canvas border border-borderline rounded-xl px-3.5 py-2.5">
+          <span>同步狀態</span>
+          <span id="cloudSyncStatus" class="font-medium text-ink">尚未同步（目前使用本機資料）</span>
+        </div>
+      </div>
+      <div class="px-6 py-4 border-t border-borderline bg-canvas flex flex-wrap items-center justify-between gap-2">
+        <button id="btnResetDefaults" type="button" class="invisible text-xs font-medium text-ink-muted hover:text-rose-700 transition">
+          還原預設 9 項配方
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btnCancelCloudModal" type="button" class="px-4 py-2 text-xs font-medium text-ink-muted bg-sagebg rounded-full hover:bg-borderline/70 transition">
+            關閉
+          </button>
+          <button id="btnSyncNow" type="button" class="px-5 py-2 text-xs font-medium text-white bg-forest hover:bg-forest-dark rounded-full transition">
+            立即同步
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 視窗：新增 / 編輯配方 -->
+  <div id="recipeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/45 backdrop-blur-sm">
+    <div class="bg-paper border border-borderline rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-6 py-4 border-b border-borderline flex items-center justify-between">
+        <h3 id="modalTitle" class="font-display text-lg font-semibold text-ink">新增配方</h3>
+        <button id="btnCloseModal" type="button" class="p-1.5 text-ink-subtle hover:text-ink rounded-full">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4 flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-5">
+            <label class="block text-xs text-ink-muted mb-1">配方名稱</label>
+            <input id="modalRecipeName" type="text" placeholder="例如：原味巴斯克"
+              class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg focus:outline-none focus:border-forest" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-xs text-ink-muted mb-1">分類</label>
+            <select id="modalRecipeCategory"
+              class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg focus:outline-none focus:border-forest">
+              <option value="乳酪 / 蛋糕">乳酪 / 蛋糕</option>
+              <option value="慕斯 / 冷藏">慕斯 / 冷藏</option>
+              <option value="常溫 / 燒菓子">常溫 / 燒菓子</option>
+              <option value="餅乾底 / 塔皮">餅乾底 / 塔皮</option>
+              <option value="液體 / 浸泡">液體 / 浸泡</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs text-ink-muted mb-1">單模克數 (g)</label>
+            <input id="modalMoldWeight" type="number" min="0" step="any" placeholder="500"
+              class="w-full px-3 py-2 text-sm tabular-nums bg-canvas border border-borderline rounded-lg focus:outline-none focus:border-forest" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-9">
+            <label class="block text-xs text-ink-muted mb-1">備註（選填）</label>
+            <input id="modalRecipeNote" type="text" placeholder="例如：奶油需焦化、茶葉比例 1100:24"
+              class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg focus:outline-none focus:border-forest" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs text-ink-muted mb-1">預設耗損 (%)</label>
+            <input id="modalDefaultLoss" type="number" min="0" max="100" step="1" value="0"
+              class="w-full px-3 py-2 text-sm tabular-nums bg-canvas border border-borderline rounded-lg focus:outline-none focus:border-forest" />
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-ink-muted">原料明細</span>
+            <button id="btnAddIngredientRow" type="button"
+              class="px-3 py-1 text-xs font-medium text-forest bg-sagebg hover:bg-sage/25 rounded-full transition">
+              ＋新增原料列
+            </button>
+          </div>
+          <div id="modalIngredientsList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-borderline bg-canvas flex items-center justify-end gap-2">
+        <button id="btnCancelModal" type="button" class="px-4 py-2 text-xs font-medium text-ink-muted bg-sagebg rounded-full">
+          取消
+        </button>
+        <button id="btnSaveRecipe" type="button" class="px-5 py-2 text-xs font-medium text-white bg-forest hover:bg-forest-dark rounded-full">
+          儲存配方
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 視窗：拍照辨識新增配方 -->
+  <div id="visionModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/45 backdrop-blur-sm">
+    <div class="bg-paper border border-borderline rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="px-6 py-4 border-b border-borderline flex items-center justify-between">
+        <h3 class="font-display text-lg font-semibold text-ink">拍照辨識新增配方</h3>
+        <button id="btnCloseVisionModal" type="button" class="p-1.5 text-ink-subtle hover:text-ink rounded-full">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-4 flex-1">
+        <label for="visionFileInput"
+          class="flex flex-col items-center justify-center gap-2 border border-dashed border-sage bg-canvas hover:bg-sagebg/60 rounded-2xl p-6 cursor-pointer transition text-center">
+          <svg class="w-8 h-8 text-sage" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span class="text-sm font-medium text-ink">點擊拍照或選擇手寫配方圖片</span>
+          <span class="text-xs text-ink-subtle">支援 JPG、PNG、WebP 格式</span>
+          <input id="visionFileInput" type="file" accept="image/*" class="hidden" />
+        </label>
+
+        <div id="visionPreviewWrap" class="hidden flex flex-col sm:flex-row gap-4 items-center bg-canvas border border-borderline rounded-xl p-3">
+          <img id="visionPreviewImg" alt="配方預覽圖片" class="w-full sm:w-28 h-28 object-cover rounded-lg border border-borderline shrink-0" />
+          <div class="space-y-2 text-center sm:text-left flex-1">
+            <p id="visionStatusText" class="text-sm font-medium text-ink">圖片已載入</p>
+            <button id="btnRunVisionParse" type="button"
+              class="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-forest hover:bg-forest-dark rounded-full transition">
+              開始辨識配方
+            </button>
+          </div>
+        </div>
+
+        <div id="visionResultWrap" class="hidden space-y-3 pt-2 border-t border-borderline">
+          <p class="text-xs font-medium text-forest">請核對以下辨識結果，確認無誤後即可加入配方庫：</p>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-5">
+              <label class="block text-xs text-ink-muted mb-1">配方名稱</label>
+              <input id="visionRecipeName" type="text" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs text-ink-muted mb-1">分類</label>
+              <select id="visionRecipeCategory" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg">
+                <option value="乳酪 / 蛋糕">乳酪 / 蛋糕</option>
+                <option value="慕斯 / 冷藏">慕斯 / 冷藏</option>
+                <option value="常溫 / 燒菓子">常溫 / 燒菓子</option>
+                <option value="餅乾底 / 塔皮">餅乾底 / 塔皮</option>
+                <option value="液體 / 浸泡">液體 / 浸泡</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs text-ink-muted mb-1">單模克數 (g)</label>
+              <input id="visionUnitWeight" type="number" step="any" class="w-full px-3 py-2 text-sm tabular-nums bg-canvas border border-borderline rounded-lg" />
+            </div>
+          </div>
+          <div id="visionIngredientsList" class="space-y-2"></div>
+        </div>
+      </div>
+      <div class="px-6 py-4 border-t border-borderline bg-canvas flex items-center justify-end gap-2">
+        <button id="btnCancelVisionModal" type="button" class="px-4 py-2 text-xs font-medium text-ink-muted bg-sagebg rounded-full">取消</button>
+        <button id="btnConfirmVisionRecipe" type="button" disabled class="px-5 py-2 text-xs font-medium text-white bg-forest hover:bg-forest-dark disabled:opacity-40 rounded-full">
+          確認加入配方庫
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提示訊息 -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 bg-forest text-white text-xs sm:text-sm font-medium rounded-full shadow-lg pointer-events-none">
+    已複製
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cest_cest_recipes_v2';
+    const CLOUD_URL_KEY = 'cest_cest_sheet_url';
+    const CLOUD_TIME_KEY = 'cest_cest_sheet_last_sync';
+
+    const CATEGORIES = [
+      '乳酪 / 蛋糕',
+      '慕斯 / 冷藏',
+      '常溫 / 燒菓子',
+      '餅乾底 / 塔皮',
+      '液體 / 浸泡'
+    ];
+
+    const DEFAULT_RECIPES = []; // 配方一律由雲端同步
+
+    // 狀態管理
+    let recipes = loadRecipes();
+    let activeRecipeId = recipes[0]?.id || '';
+    let selectedCategory = 'all';
+    let searchQuery = '';
+    let calcMode = 'molds';
+    let lossPercent = recipes[0]?.defaultLoss ?? 5;
+    let decimals = 1;
+    let extraStrawberryPowder = 0;
+    let checkedMap = {};
+    let editingRecipeId = null;
+    let wakeLock = null;
+    let isLargeMode = false;
+    let pendingImageBase64 = '';
+    let pendingImageMime = 'image/jpeg';
+
+    function loadRecipes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+    }
+
+    function saveRecipes() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+      } catch (e) {}
+    }
+
+    function getActiveRecipe() {
+      return recipes.find(r => r.id === activeRecipeId) || recipes[0];
+    }
+
+    function getCheckedSet(recipeId) {
+      if (!checkedMap[recipeId]) checkedMap[recipeId] = new Set();
+      return checkedMap[recipeId];
+    }
+
+    function sumIngredients(list) {
+      return list.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
+    }
+
+    function formatNumber(val, forceDec) {
+      if (!isFinite(val) || val === 0) return '0';
+      const d = forceDec !== undefined ? forceDec : decimals;
+      return Number(val.toFixed(d)).toLocaleString('zh-TW', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+    }
+
+    function formatRoundedValue(val) {
+      if (!isFinite(val) || val === 0) return 0;
+      return Number(val.toFixed(decimals));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden', 'toast-enter');
+      void el.offsetWidth;
+      el.classList.add('toast-enter');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
+    }
+
+    function copyToClipboard(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('複製失敗，請手動選取');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // --- 雙畫面切換 ---
+    function showHomeView() {
+      document.getElementById('viewHome').classList.remove('hidden');
+      document.getElementById('viewWork').classList.add('hidden');
+      document.getElementById('headerHomeActions').classList.remove('hidden');
+      document.getElementById('headerWorkActions').classList.add('hidden');
+      renderCategoryPills();
+      renderDropdown();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showWorkView(recipeId) {
+      if (recipeId) activeRecipeId = recipeId;
+      const r = getActiveRecipe();
+      if (!r) {
+        showToast('請先選擇一個甜點配方');
+        return;
+      }
+      applyRecipeToWorkspace(r, true);
+      document.getElementById('viewHome').classList.add('hidden');
+      document.getElementById('viewWork').classList.remove('hidden');
+      document.getElementById('headerHomeActions').classList.add('hidden');
+      document.getElementById('headerWorkActions').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- 首頁：分類篩選與分組下拉選單 ---
+    function renderCategoryPills() {
+      const container = document.getElementById('categoryPills');
+      const allCats = ['all', ...CATEGORIES];
+      container.innerHTML = '';
+
+      allCats.forEach(cat => {
+        const count = cat === 'all'
+          ? recipes.length
+          : recipes.filter(r => r.category === cat).length;
+        const isActive = selectedCategory === cat;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-3.5 py-2 text-xs font-medium rounded-full border transition active:scale-95 ${
+          isActive
+            ? 'bg-forest text-white border-forest'
+            : 'bg-canvas text-ink-muted border-borderline hover:border-sage'
+        }`;
+        btn.textContent = `${cat === 'all' ? '全部' : cat} (${count})`;
+        btn.addEventListener('click', () => {
+          selectedCategory = cat;
+          renderCategoryPills();
+          renderDropdown();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderDropdown() {
+      const dropdown = document.getElementById('selectRecipeDropdown');
+      const preview = document.getElementById('homeSelectedPreview');
+      const startBtn = document.getElementById('btnStartCalc');
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = recipes.filter(r => {
+        const matchCat = selectedCategory === 'all' || r.category === selectedCategory;
+        const matchQ = !q || r.name.toLowerCase().includes(q) || (r.note && r.note.toLowerCase().includes(q));
+        return matchCat && matchQ;
+      });
+
+      dropdown.innerHTML = '';
+      if (filtered.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '找不到符合條件的配方';
+        opt.disabled = true;
+        opt.selected = true;
+        dropdown.appendChild(opt);
+        preview.textContent = '';
+        startBtn.disabled = true;
+        startBtn.classList.add('opacity-50');
+        return;
+      }
+
+      startBtn.disabled = false;
+      startBtn.classList.remove('opacity-50');
+
+      const groups = selectedCategory === 'all' ? CATEGORIES : [selectedCategory];
+      groups.forEach(cat => {
+        const items = filtered.filter(r => r.category === cat);
+        if (items.length === 0) return;
+        const og = document.createElement('optgroup');
+        og.label = cat;
+        items.forEach(r => {
+          const opt = document.createElement('option');
+          opt.value = r.id;
+          const unitTxt = r.unitWeight > 0 ? `（單模 ${r.unitWeight}g）` : '';
+          opt.textContent = `${r.name}${unitTxt}`;
+          if (r.id === activeRecipeId) opt.selected = true;
+          og.appendChild(opt);
+        });
+        dropdown.appendChild(og);
+      });
+
+      if (!filtered.some(r => r.id === activeRecipeId)) {
+        activeRecipeId = filtered[0].id;
+        dropdown.value = activeRecipeId;
+      }
+
+      const cur = getActiveRecipe();
+      if (cur) {
+        const origSum = sumIngredients(cur.ingredients);
+        preview.textContent = `原配方總重 ${formatNumber(origSum, 2)}g${cur.note ? '｜' + cur.note : ''}`;
+      }
+    }
+
+    // --- 第二頁：套用配方並計算 ---
+    function applyRecipeToWorkspace(r, applyDefaultLoss = true) {
+      document.getElementById('activeCategoryBadge').textContent = r.category;
+      document.getElementById('activeRecipeTitle').textContent = r.name;
+      const origSum = sumIngredients(r.ingredients);
+      document.getElementById('activeRecipeNote').textContent =
+        `原配方總重 ${formatNumber(origSum, 2)}g${r.note ? '｜' + r.note : ''}`;
+
+      document.getElementById('inputMoldWeight').value = r.unitWeight > 0 ? r.unitWeight : Math.round(origSum);
+      document.getElementById('inputTargetTotal').value = Math.round(origSum);
+
+      if (applyDefaultLoss) {
+        if (r.unitWeight === 0 && calcMode === 'molds') {
+          setMode('multiplier', false);
+        } else if (r.unitWeight > 0 && calcMode !== 'molds') {
+          setMode('molds', false);
+        }
+        lossPercent = typeof r.defaultLoss === 'number' ? r.defaultLoss : 0;
+        document.getElementById('inputCustomLoss').value = '';
+        updateLossUI();
+      }
+
+      document.getElementById('optYogurtStrawberry').classList.toggle('hidden', r.specialType !== 'yogurt_strawberry');
+
+      const baseSel = document.getElementById('selectBaseIngredient');
+      baseSel.innerHTML = '';
+      r.ingredients.forEach((item, idx) => {
+        if (item.amount <= 0) return;
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `${item.group ? '[' + item.group + '] ' : ''}${item.name}（原 ${item.amount}g）`;
+        baseSel.appendChild(opt);
+      });
+      if (r.ingredients[0]) {
+        document.getElementById('inputBaseIngWeight').value = r.ingredients[0].amount;
+      }
+
+      renderResults();
+    }
+
+    function setMode(mode, shouldRender = true) {
+      calcMode = mode;
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.className = `mode-tab py-2.5 px-2 text-xs font-medium rounded-lg transition ${
+          active ? 'bg-paper text-forest shadow-sm font-semibold' : 'text-ink-muted hover:text-ink'
+        }`;
+      });
+      ['molds', 'multiplier', 'total', 'ingredient'].forEach(m => {
+        document.getElementById(`panel-${m}`).classList.toggle('hidden', m !== mode);
+      });
+      if (shouldRender) renderResults();
+    }
+
+    function updateLossUI() {
+      document.querySelectorAll('.loss-chip').forEach(btn => {
+        const val = parseFloat(btn.dataset.loss);
+        const active = val === lossPercent && document.getElementById('inputCustomLoss').value === '';
+        btn.className = `loss-chip py-2.5 text-xs font-semibold rounded-full border transition ${
+          active ? 'bg-forest text-white border-forest' : 'bg-paper text-ink-muted border-borderline hover:border-forest'
+        }`;
+      });
+      document.getElementById('lossLabel').textContent = `${lossPercent}%`;
+    }
+
+    function updateDecUI() {
+      document.querySelectorAll('.dec-chip').forEach(btn => {
+        const active = parseInt(btn.dataset.dec, 10) === decimals;
+        btn.className = `dec-chip px-3 py-1.5 text-xs font-medium rounded-full transition ${
+          active ? 'bg-paper text-forest font-semibold shadow-sm' : 'text-ink-muted hover:text-ink'
+        }`;
+      });
+    }
+
+    function compute() {
+      const r = getActiveRecipe();
+      if (!r) return null;
+      const origTotal = sumIngredients(r.ingredients);
+      const lossFactor = 1 + lossPercent / 100;
+      let baseMult = 1;
+
+      if (calcMode === 'molds') {
+        const molds = parseFloat(document.getElementById('inputMolds').value) || 0;
+        const unitW = parseFloat(document.getElementById('inputMoldWeight').value) || 0;
+        baseMult = origTotal > 0 ? (molds * unitW) / origTotal : 0;
+      } else if (calcMode === 'multiplier') {
+        baseMult = parseFloat(document.getElementById('inputMultiplier').value) || 0;
+      } else if (calcMode === 'total') {
+        const target = parseFloat(document.getElementById('inputTargetTotal').value) || 0;
+        baseMult = origTotal > 0 ? target / origTotal : 0;
+      } else if (calcMode === 'ingredient') {
+        const idx = parseInt(document.getElementById('selectBaseIngredient').value, 10) || 0;
+        const picked = r.ingredients[idx];
+        const desired = parseFloat(document.getElementById('inputBaseIngWeight').value) || 0;
+        baseMult = picked && picked.amount > 0 ? desired / picked.amount : 0;
+      }
+
+      const finalMult = baseMult * lossFactor;
+      const targetTotal = origTotal * finalMult;
+
+      const rows = r.ingredients.map((item, idx) => {
+        const rawCalc = item.amount * finalMult;
+        const rounded = formatRoundedValue(rawCalc);
+        const pct = origTotal > 0 ? (item.amount / origTotal) * 100 : 0;
+        return {
+          key: `i-${idx}`,
+          group: item.group || '',
+          name: item.name,
+          note: item.note || '',
+          orig: item.amount,
+          rawCalc,
+          calc: rounded,
+          pct
+        };
+      });
+
+      if (r.specialType === 'yogurt_strawberry' && extraStrawberryPowder > 0) {
+        rows.push({
+          key: 'extra-strawberry',
+          group: '風味連動額外添加',
+          name: '德國乾燥草莓粉',
+          note: '額外添加',
+          orig: 0,
+          rawCalc: extraStrawberryPowder,
+          calc: formatRoundedValue(extraStrawberryPowder),
+          pct: 0
+        });
+        rows.push({
+          key: 'extra-cream',
+          group: '風味連動額外添加',
+          name: 'Elle & Vire 動物性鮮奶油',
+          note: '草莓粉 ×10 自動補加',
+          orig: 0,
+          rawCalc: extraStrawberryPowder * 10,
+          calc: formatRoundedValue(extraStrawberryPowder * 10),
+          pct: 0
+        });
+      }
+
+      const actualSum = rows.reduce((s, row) => s + row.calc, 0);
+      const extraSum = (r.specialType === 'yogurt_strawberry' && extraStrawberryPowder > 0) ? extraStrawberryPowder * 11 : 0;
+      const diff = actualSum - (targetTotal + extraSum);
+
+      return {
+        recipe: r,
+        origTotal,
+        targetTotal: targetTotal + extraSum,
+        actualSum,
+        diff,
+        multiplier: finalMult,
+        rows
+      };
+    }
+
+    function renderResults() {
+      const data = compute();
+      if (!data) return;
+
+      document.getElementById('kpiTargetTotal').textContent = `${formatNumber(data.targetTotal)} g`;
+      document.getElementById('kpiMultiplier').textContent = `${Number(data.multiplier.toFixed(3))} 倍`;
+      document.getElementById('kpiActualTotal').textContent = `${formatNumber(data.actualSum)} g`;
+
+      const diffEl = document.getElementById('kpiRoundingDiff');
+      const absDiff = Math.abs(data.diff);
+      if (absDiff < 0.005) {
+        diffEl.textContent = '無尾差';
+        diffEl.className = 'text-[10px] text-forest tabular-nums mt-0.5';
+      } else {
+        const sign = data.diff > 0 ? '+' : '';
+        diffEl.textContent = `尾差 ${sign}${data.diff.toFixed(Math.max(decimals, 1))} g`;
+        diffEl.className = 'text-[10px] text-amber-700 tabular-nums mt-0.5';
+      }
+
+      const checkedSet = getCheckedSet(data.recipe.id);
+      const tbody = document.getElementById('resultTableBody');
+      tbody.innerHTML = '';
+
+      let lastGroup = '__INIT__';
+      data.rows.forEach(row => {
+        if (row.group && row.group !== lastGroup) {
+          const gTr = document.createElement('tr');
+          gTr.className = 'bg-sagebg/60';
+          gTr.innerHTML = `<td colspan="5" class="px-4 py-1.5 text-[11px] font-semibold text-forest">${row.group}</td>`;
+          tbody.appendChild(gTr);
+        }
+        lastGroup = row.group;
+
+        const isChecked = checkedSet.has(row.key);
+        const isMicro = row.calc > 0 && row.calc < 5;
+        const tr = document.createElement('tr');
+        tr.className = `ing-row cursor-pointer hover:bg-canvas transition select-none ${isChecked ? 'checked' : ''}`;
+        tr.innerHTML = `
+          <td class="px-3 py-3.5 text-center">
+            <input type="checkbox" ${isChecked ? 'checked' : ''}
+              class="w-5 h-5 accent-forest rounded cursor-pointer pointer-events-none" />
+          </td>
+          <td class="px-3 py-3.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="ing-name font-medium text-ink">${row.name}</span>
+              ${isMicro ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">微量</span>' : ''}
+            </div>
+            ${row.note ? `<p class="text-[11px] text-ink-subtle mt-0.5">${row.note}</p>` : ''}
+          </td>
+          <td class="px-2 py-3.5 text-right text-xs text-ink-muted tabular-nums">
+            ${row.pct > 0 ? row.pct.toFixed(1) + '%' : '—'}
+          </td>
+          <td class="px-2 py-3.5 text-right text-xs text-ink-subtle tabular-nums hidden sm:table-cell">
+            ${row.orig > 0 ? formatNumber(row.orig, 2) : '—'}
+          </td>
+          <td class="px-4 py-3.5 text-right">
+            <span class="ing-weight font-semibold text-forest tabular-nums">${formatNumber(row.calc)}</span>
+          </td>
+        `;
+
+        tr.addEventListener('click', () => {
+          if (checkedSet.has(row.key)) {
+            checkedSet.delete(row.key);
+          } else {
+            checkedSet.add(row.key);
+          }
+          renderResults();
+        });
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('footOrigTotal').textContent = formatNumber(data.origTotal, 2);
+      document.getElementById('footFinalTotal').textContent = `${formatNumber(data.actualSum)} g`;
+
+      const totalItems = data.rows.length;
+      const doneItems = data.rows.filter(row => checkedSet.has(row.key)).length;
+      document.getElementById('checklistBadge').textContent = `已完成 ${doneItems} / ${totalItems} 項`;
+      const pct = totalItems > 0 ? (doneItems / totalItems) * 100 : 0;
+      document.getElementById('checklistProgress').style.width = `${pct}%`;
+    }
+
+    // --- 一鍵複製 ---
+    function buildNotionMarkdown() {
+      const data = compute();
+      if (!data) return '';
+      const lossTitle = lossPercent > 0 ? `預留 ${lossPercent}% 耗損 (g)` : '換算後 (g)';
+      const lines = [
+        `| 組別 | 原料名稱 | 佔比 (%) | 原配方 (g) | ${lossTitle} | 備註 |`,
+        `| :--- | :--- | :---: | :---: | :---: | :--- |`
+      ];
+      data.rows.forEach(r => {
+        lines.push(`| ${r.group || '—'} | ${r.name} | ${r.pct > 0 ? r.pct.toFixed(1) + '%' : '—'} | ${r.orig > 0 ? r.orig : '—'} | ${r.calc} | ${r.note || ''} |`);
+      });
+      lines.push(`| — | 總計 | 100% | ${Number(data.origTotal.toFixed(2))} | ${Number(data.actualSum.toFixed(decimals))} | |`);
+      return lines.join('\n');
+    }
+
+    function buildLineText() {
+      const data = compute();
+      if (!data) return '';
+      const lossTxt = lossPercent > 0 ? `（預留${lossPercent}%耗損）` : '';
+      const lines = [
+        `【C'EST C'EST｜${data.recipe.name}${lossTxt}】`,
+        `目標總重：約 ${formatNumber(data.actualSum)}g`,
+        ''
+      ];
+      let curGroup = '';
+      data.rows.forEach(r => {
+        if (r.group && r.group !== curGroup) {
+          lines.push(`▸ ${r.group}`);
+          curGroup = r.group;
+        }
+        const microTxt = r.calc > 0 && r.calc < 5 ? ' [微量]' : '';
+        const noteTxt = r.note ? `（${r.note}）` : '';
+        lines.push(`• ${r.name}：${r.calc}g${microTxt}${noteTxt}`);
+      });
+      return lines.join('\n');
+    }
+
+    // --- 螢幕常亮與大字模式 ---
+    async function toggleWakeLock() {
+      const dot = document.getElementById('wakeDot');
+      const label = document.getElementById('wakeLabel');
+      if (!('wakeLock' in navigator)) {
+        showToast('此瀏覽器不支援螢幕常亮');
+        return;
+      }
+      if (wakeLock) {
+        await wakeLock.release();
+        wakeLock = null;
+        dot.className = 'w-2 h-2 rounded-full bg-ink-subtle';
+        label.textContent = '螢幕常亮：關';
+        showToast('已關閉螢幕常亮');
+      } else {
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          label.textContent = '螢幕常亮：開';
+          showToast('秤料期間將保持螢幕常亮');
+          wakeLock.addEventListener('release', () => {
+            wakeLock = null;
+            dot.className = 'w-2 h-2 rounded-full bg-ink-subtle';
+            label.textContent = '螢幕常亮：關';
+          });
+        } catch (err) {
+          showToast('無法開啟螢幕常亮');
+        }
+      }
+    }
+
+    // --- 雲端同步 ---
+    function openCloudModal() {
+      document.getElementById('inputSheetUrl').value = localStorage.getItem(CLOUD_URL_KEY) || '';
+      const last = localStorage.getItem(CLOUD_TIME_KEY);
+      document.getElementById('cloudSyncStatus').textContent = last ? `上次同步：${last}` : '尚未同步（目前使用本機資料）';
+      document.getElementById('cloudModal').classList.remove('hidden');
+    }
+
+    // --- 新增 / 編輯配方表單 ---
+    function addRowToEditor(containerId, group = '', name = '', amount = '', note = '') {
+      const container = document.getElementById(containerId);
+      const row = document.createElement('div');
+      row.className = 'edit-row grid grid-cols-12 gap-1.5 items-center';
+      row.innerHTML = `
+        <input type="text" placeholder="組別" value="${group}" class="e-group col-span-2 px-2 py-2 text-xs bg-canvas border border-borderline rounded-lg focus:outline-none focus:border-forest" />
+        <input type="text" placeholder="原料名稱" value="${name}" class="e-name col-span-4 px-2 py-2 text-xs bg-canvas border border-borderline rounded-lg focus:outline-none focus:border-forest" />
+        <input type="number" step="any" placeholder="g" value="${amount}" class="e-amt col-span-2 px-2 py-2 text-xs tabular-nums bg-canvas border border-borderline rounded-lg focus:outline-none focus:border-forest" />
+        <input type="text" placeholder="備註" value="${note}" class="e-note col-span-3 px-2 py-2 text-xs bg-canvas border border-borderline rounded-lg focus:outline-none focus:border-forest" />
+        <button type="button" class="col-span-1 p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg flex justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      `;
+      row.querySelector('button').addEventListener('click', () => row.remove());
+      container.appendChild(row);
+    }
+
+    function openRecipeModal(isEdit) {
+      editingRecipeId = isEdit ? activeRecipeId : null;
+      const list = document.getElementById('modalIngredientsList');
+      list.innerHTML = '';
+      if (isEdit) {
+        const r = getActiveRecipe();
+        document.getElementById('modalTitle').textContent = '編輯配方';
+        document.getElementById('modalRecipeName').value = r.name;
+        document.getElementById('modalRecipeCategory').value = r.category;
+        document.getElementById('modalMoldWeight').value = r.unitWeight || 0;
+        document.getElementById('modalRecipeNote').value = r.note || '';
+        document.getElementById('modalDefaultLoss').value = r.defaultLoss || 0;
+        r.ingredients.forEach(i => addRowToEditor('modalIngredientsList', i.group || '', i.name, i.amount, i.note || ''));
+      } else {
+        document.getElementById('modalTitle').textContent = '新增配方';
+        document.getElementById('modalRecipeName').value = '';
+        document.getElementById('modalRecipeCategory').value = selectedCategory !== 'all' ? selectedCategory : '乳酪 / 蛋糕';
+        document.getElementById('modalMoldWeight').value = 500;
+        document.getElementById('modalRecipeNote').value = '';
+        document.getElementById('modalDefaultLoss').value = 0;
+        addRowToEditor('modalIngredientsList');
+        addRowToEditor('modalIngredientsList');
+      }
+      document.getElementById('recipeModal').classList.remove('hidden');
+    }
+
+    // --- 事件綁定 ---
+    document.getElementById('btnLogoHome').addEventListener('click', showHomeView);
+    document.getElementById('btnBackToHome').addEventListener('click', showHomeView);
+    document.getElementById('btnStartCalc').addEventListener('click', () => {
+      const val = document.getElementById('selectRecipeDropdown').value;
+      if (val) showWorkView(val);
+    });
+
+    document.getElementById('selectRecipeDropdown').addEventListener('change', e => {
+      activeRecipeId = e.target.value;
+      const cur = getActiveRecipe();
+      if (cur) {
+        const origSum = sumIngredients(cur.ingredients);
+        document.getElementById('homeSelectedPreview').textContent =
+          `原配方總重 ${formatNumber(origSum, 2)}g${cur.note ? '｜' + cur.note : ''}`;
+      }
+    });
+
+    document.getElementById('inputSearchRecipe').addEventListener('input', e => {
+      searchQuery = e.target.value;
+      document.getElementById('btnClearSearch').classList.toggle('hidden', !searchQuery);
+      renderDropdown();
+    });
+    document.getElementById('btnClearSearch').addEventListener('click', () => {
+      searchQuery = '';
+      document.getElementById('inputSearchRecipe').value = '';
+      document.getElementById('btnClearSearch').classList.add('hidden');
+      renderDropdown();
+    });
+
+    document.getElementById('btnWakeLock').addEventListener('click', toggleWakeLock);
+    document.getElementById('btnLargeMode').addEventListener('click', () => {
+      isLargeMode = !isLargeMode;
+      document.body.classList.toggle('large-mode', isLargeMode);
+      document.getElementById('largeModeLabel').textContent = isLargeMode ? '大字秤料模式' : '標準字級';
+      document.getElementById('btnLargeMode').classList.toggle('bg-forest', isLargeMode);
+      document.getElementById('btnLargeMode').classList.toggle('text-white', isLargeMode);
+      showToast(isLargeMode ? '已切換為大字秤料模式' : '已切換為標準字級');
+    });
+
+    document.querySelectorAll('.mode-tab').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+    ['inputMolds', 'inputMoldWeight', 'inputMultiplier', 'inputTargetTotal', 'inputBaseIngWeight'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderResults);
+    });
+    document.getElementById('selectBaseIngredient').addEventListener('change', renderResults);
+    document.querySelectorAll('.mult-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('inputMultiplier').value = btn.dataset.mult;
+        renderResults();
+      });
+    });
+
+    document.querySelectorAll('.loss-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        lossPercent = parseFloat(btn.dataset.loss) || 0;
+        document.getElementById('inputCustomLoss').value = '';
+        updateLossUI();
+        renderResults();
+      });
+    });
+    document.getElementById('inputCustomLoss').addEventListener('input', e => {
+      const v = parseFloat(e.target.value);
+      lossPercent = isNaN(v) ? 0 : Math.max(0, v);
+      updateLossUI();
+      renderResults();
+    });
+
+    document.querySelectorAll('.dec-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        decimals = parseInt(btn.dataset.dec, 10);
+        updateDecUI();
+        renderResults();
+      });
+    });
+
+    document.getElementById('inputStrawberryPowder').addEventListener('input', e => {
+      extraStrawberryPowder = Math.max(0, parseFloat(e.target.value) || 0);
+      renderResults();
+    });
+
+    document.getElementById('btnResetChecks').addEventListener('click', () => {
+      getCheckedSet(activeRecipeId).clear();
+      renderResults();
+      showToast('已重置勾選狀態');
+    });
+
+    document.getElementById('btnCopyNotion').addEventListener('click', () => copyToClipboard(buildNotionMarkdown(), '已複製 Notion 表格'));
+    document.getElementById('btnCopyLine').addEventListener('click', () => copyToClipboard(buildLineText(), '已複製 LINE 文字'));
+
+    document.getElementById('btnNewRecipe').addEventListener('click', () => openRecipeModal(false));
+    document.getElementById('btnEditRecipe').addEventListener('click', () => openRecipeModal(true));
+    document.getElementById('btnCloseModal').addEventListener('click', () => document.getElementById('recipeModal').classList.add('hidden'));
+    document.getElementById('btnCancelModal').addEventListener('click', () => document.getElementById('recipeModal').classList.add('hidden'));
+    document.getElementById('btnAddIngredientRow').addEventListener('click', () => addRowToEditor('modalIngredientsList'));
+
+    document.getElementById('btnSaveRecipe').addEventListener('click', () => {
+      const name = document.getElementById('modalRecipeName').value.trim();
+      const category = document.getElementById('modalRecipeCategory').value;
+      const unitWeight = parseFloat(document.getElementById('modalMoldWeight').value) || 0;
+      const note = document.getElementById('modalRecipeNote').value.trim();
+      const defaultLoss = parseFloat(document.getElementById('modalDefaultLoss').value) || 0;
+      const ingredients = Array.from(document.querySelectorAll('#modalIngredientsList .edit-row')).map(row => ({
+        group: row.querySelector('.e-group').value.trim(),
+        name: row.querySelector('.e-name').value.trim(),
+        amount: parseFloat(row.querySelector('.e-amt').value) || 0,
+        note: row.querySelector('.e-note').value.trim()
+      })).filter(i => i.name);
+
+      if (!name || ingredients.length === 0) {
+        showToast('請填寫配方名稱與至少一項原料');
+        return;
+      }
+      if (editingRecipeId) {
+        const idx = recipes.findIndex(r => r.id === editingRecipeId);
+        if (idx >= 0) recipes[idx] = { ...recipes[idx], name, category, unitWeight, note, defaultLoss, ingredients };
+        showToast('配方已更新');
+        saveRecipes();
+        document.getElementById('recipeModal').classList.add('hidden');
+        applyRecipeToWorkspace(getActiveRecipe(), false);
+      } else {
+        const newId = 'C' + Date.now();
+        recipes.push({ id: newId, name, category, unitWeight, note, defaultLoss, ingredients });
+        selectedCategory = 'all';
+        activeRecipeId = newId;
+        saveRecipes();
+        document.getElementById('recipeModal').classList.add('hidden');
+        showToast(`已新增至「${category}」`);
+        renderCategoryPills();
+        renderDropdown();
+      }
+    });
+
+    document.getElementById('btnDeleteRecipe').addEventListener('click', () => {
+      if (recipes.length <= 1) {
+        showToast('至少需保留一個配方');
+        return;
+      }
+      recipes = recipes.filter(r => r.id !== activeRecipeId);
+      activeRecipeId = recipes[0].id;
+      saveRecipes();
+      showToast('已刪除配方');
+      showHomeView();
+    });
+
+    document.getElementById('btnOpenCloudModal').addEventListener('click', openCloudModal);
+    document.getElementById('btnCloseCloudModal').addEventListener('click', () => document.getElementById('cloudModal').classList.add('hidden'));
+    document.getElementById('btnCancelCloudModal').addEventListener('click', () => document.getElementById('cloudModal').classList.add('hidden'));
+
+    document.getElementById('btnSyncNow').addEventListener('click', async () => {
+      const url = document.getElementById('inputSheetUrl').value.trim();
+      if (!url) {
+        showToast('請先貼上部署網址');
+        return;
+      }
+      localStorage.setItem(CLOUD_URL_KEY, url);
+      const status = document.getElementById('cloudSyncStatus');
+      status.textContent = '同步中，請稍候...';
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Network error');
+        const data = await res.json();
+        const incoming = Array.isArray(data) ? data : data.recipes;
+        if (!Array.isArray(incoming) || incoming.length === 0) throw new Error('Invalid format');
+        recipes = incoming;
+        saveRecipes();
+        const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+        localStorage.setItem(CLOUD_TIME_KEY, nowStr);
+        status.textContent = `同步成功（${nowStr}，共 ${recipes.length} 筆）`;
+        activeRecipeId = recipes[0].id;
+        renderCategoryPills();
+        renderDropdown();
+        showToast(`雲端同步成功，已更新 ${recipes.length} 個配方`);
+      } catch (err) {
+        status.textContent = '同步失敗，請確認網址與部署權限';
+        showToast('同步失敗，請檢查網址');
+      }
+    });
+
+    document.getElementById('btnResetDefaults').addEventListener('click', () => {
+      recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+      activeRecipeId = recipes[0].id;
+      saveRecipes();
+      document.getElementById('cloudModal').classList.add('hidden');
+      showToast('已還原預設 9 項配方');
+      showHomeView();
+    });
+
+    // 拍照辨識新增
+    document.getElementById('btnOpenVisionModal').addEventListener('click', () => {
+      pendingImageBase64 = '';
+      document.getElementById('visionFileInput').value = '';
+      document.getElementById('visionPreviewWrap').classList.add('hidden');
+      document.getElementById('visionResultWrap').classList.add('hidden');
+      document.getElementById('btnConfirmVisionRecipe').disabled = true;
+      document.getElementById('visionModal').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseVisionModal').addEventListener('click', () => document.getElementById('visionModal').classList.add('hidden'));
+    document.getElementById('btnCancelVisionModal').addEventListener('click', () => document.getElementById('visionModal').classList.add('hidden'));
+
+    document.getElementById('visionFileInput').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      pendingImageMime = file.type || 'image/jpeg';
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('visionPreviewImg').src = reader.result;
+        pendingImageBase64 = String(reader.result).split(',')[1] || '';
+        document.getElementById('visionPreviewWrap').classList.remove('hidden');
+        document.getElementById('visionStatusText').textContent = '圖片已載入，點擊開始辨識';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btnRunVisionParse').addEventListener('click', async () => {
+      if (!pendingImageBase64) return;
+      const btn = document.getElementById('btnRunVisionParse');
+      const status = document.getElementById('visionStatusText');
+      btn.disabled = true;
+      btn.textContent = '辨識中...';
+      status.textContent = '正在判讀配方內容...';
+
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{
+          role: 'user',
+          parts: [
+            { text: '請辨識這張甜點食譜圖片，擷取配方名稱、分類（乳酪 / 蛋糕、慕斯 / 冷藏、常溫 / 燒菓子、餅乾底 / 塔皮、液體 / 浸泡擇一）、單模克數、所有原料名稱與克數。' },
+            { inlineData: { mimeType: pendingImageMime, data: pendingImageBase64 } }
+          ]
+        }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              name: { type: 'STRING' },
+              category: { type: 'STRING' },
+              unitWeight: { type: 'NUMBER' },
+              ingredients: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    name: { type: 'STRING' },
+                    amount: { type: 'NUMBER' },
+                    note: { type: 'STRING' }
+                  },
+                  required: ['name', 'amount']
+                }
+              }
+            },
+            required: ['name', 'ingredients']
+          }
+        }
+      };
+
+      try {
+        const res = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!res.ok) throw new Error('API Error');
+        const result = await res.json();
+        const parsed = JSON.parse(result.candidates[0].content.parts[0].text);
+        document.getElementById('visionRecipeName').value = parsed.name || '新辨識配方';
+        document.getElementById('visionRecipeCategory').value = CATEGORIES.includes(parsed.category) ? parsed.category : '常溫 / 燒菓子';
+        document.getElementById('visionUnitWeight').value = parsed.unitWeight || 0;
+        const list = document.getElementById('visionIngredientsList');
+        list.innerHTML = '';
+        (parsed.ingredients || []).forEach(i => addRowToEditor('visionIngredientsList', '', i.name, i.amount, i.note || ''));
+        document.getElementById('visionResultWrap').classList.remove('hidden');
+        document.getElementById('btnConfirmVisionRecipe').disabled = false;
+        status.textContent = '辨識完成，請核對下方數據';
+      } catch (e) {
+        status.textContent = '目前無法連線辨識，請改用手動新增或稍後再試。';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '重新辨識';
+      }
+    });
+
+    document.getElementById('btnConfirmVisionRecipe').addEventListener('click', () => {
+      const name = document.getElementById('visionRecipeName').value.trim();
+      const category = document.getElementById('visionRecipeCategory').value;
+      const unitWeight = parseFloat(document.getElementById('visionUnitWeight').value) || 0;
+      const ingredients = Array.from(document.querySelectorAll('#visionIngredientsList .edit-row')).map(row => ({
+        group: row.querySelector('.e-group').value.trim(),
+        name: row.querySelector('.e-name').value.trim(),
+        amount: parseFloat(row.querySelector('.e-amt').value) || 0,
+        note: row.querySelector('.e-note').value.trim()
+      })).filter(i => i.name);
+
+      if (!name || ingredients.length === 0) return;
+      const newId = 'V' + Date.now();
+      recipes.push({ id: newId, name, category, unitWeight, defaultLoss: 0, note: '圖片辨識新增', ingredients });
+      saveRecipes();
+      selectedCategory = 'all';
+      activeRecipeId = newId;
+      document.getElementById('visionModal').classList.add('hidden');
+      showToast('已加入配方庫');
+      renderCategoryPills();
+      renderDropdown();
+    });
+
+    // 初始化
+    setMode('molds', false);
+    updateLossUI();
+    updateDecUI();
+    showHomeView();
+  </script>
+<script>
+/* 雲端串接：整段貼在 index.html 的 </body> 正上方 */
+(() => {
+  const KEY_STORE = 'cest_cest_app_key';
+  const $ = id => document.getElementById(id);
+  const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  // 移除舊事件（複製按鈕節點），再綁新事件
+  const rebind = (id, fn) => {
+    const old = $(id), el = old.cloneNode(true);
+    old.replaceWith(el);
+    el.addEventListener('click', async () => {
+      el.disabled = true;
+      try { await fn(); } finally { el.disabled = false; }
+    });
+  };
+  const clean = v => String(v ?? '').replace(/</g, '＜').replace(/>/g, '＞').replace(/"/g, '”');
+  const normCat = c => clean(c).split('/').map(x => x.trim()).join(' / ');
+  const tidy = r => ({
+    ...r, name: clean(r.name), note: clean(r.note), category: normCat(r.category),
+    ingredients: r.ingredients.map(i => ({ ...i, group: clean(i.group), name: clean(i.name), note: clean(i.note) }))
+  });
+  const isCloudId = id => /^R\d+$/.test(id || '');
+  const configured = () => get(CLOUD_URL_KEY) && get(KEY_STORE);
+
+  function refreshCategories() {
+    recipes.forEach(r => { if (!CATEGORIES.includes(r.category)) CATEGORIES.push(r.category); });
+    ['modalRecipeCategory', 'visionRecipeCategory'].forEach(id => {
+      const sel = $(id), cur = sel.value;
+      sel.replaceChildren(...CATEGORIES.map(c => new Option(c, c)));
+      if (CATEGORIES.includes(cur)) sel.value = cur;
+    });
+  }
+
+  async function api(body) {
+    let url = get(CLOUD_URL_KEY);
+    const opt = body
+      ? { method: 'POST', body: JSON.stringify({ ...body, key: get(KEY_STORE) }) }
+      : undefined;
+    if (!body) url += '?key=' + encodeURIComponent(get(KEY_STORE));
+    const res = await fetch(url, opt);
+    if (!res.ok) throw new Error('連線失敗');
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || '雲端回應錯誤');
+    return data;
+  }
+
+  async function sync() {
+    const data = await api();
+    if (!data.recipes?.length) throw new Error('雲端沒有配方');
+    const localOnly = recipes.filter(r => !isCloudId(r.id));
+    recipes = data.recipes.map(tidy).concat(localOnly);
+    checkedMap = {};
+    if (!recipes.some(r => r.id === activeRecipeId)) activeRecipeId = recipes[0].id;
+    saveRecipes();
+    const now = new Date().toLocaleString('zh-TW', { hour12: false });
+    set(CLOUD_TIME_KEY, now);
+    refreshCategories();
+    renderCategoryPills();
+    renderDropdown();
+    return now;
+  }
+
+  // 通行碼欄位
+  $('inputSheetUrl').parentElement.insertAdjacentHTML('afterend',
+    `<div class="space-y-1.5">
+      <label for="inputAppKey" class="block text-xs font-semibold text-ink-muted">個人 PIN 碼</label>
+      <input id="inputAppKey" type="password" class="w-full px-3.5 py-3 text-base bg-canvas border border-borderline rounded-xl focus:outline-none focus:border-forest" />
+    </div>`);
+  $('inputAppKey').value = get(KEY_STORE);
+
+  rebind('btnSyncNow', async () => {
+    const url = $('inputSheetUrl').value.trim(), key = $('inputAppKey').value.trim();
+    if (!url || !key) return showToast('請填寫部署網址與 PIN 碼');
+    set(CLOUD_URL_KEY, url);
+    set(KEY_STORE, key);
+    const status = $('cloudSyncStatus');
+    status.textContent = '同步中，請稍候...';
+    try {
+      const now = await sync();
+      status.textContent = `同步成功（${now}）`;
+      showToast('雲端同步成功');
+    } catch (e) {
+      status.textContent = '同步失敗：' + e.message;
+      showToast('同步失敗，仍使用本機資料');
+    }
+  });
+
+  rebind('btnSaveRecipe', async () => {
+    const name = $('modalRecipeName').value.trim();
+    const ingredients = [...document.querySelectorAll('#modalIngredientsList .edit-row')].map(row => ({
+      group: row.querySelector('.e-group').value.trim(),
+      name: row.querySelector('.e-name').value.trim(),
+      amount: parseFloat(row.querySelector('.e-amt').value) || 0,
+      note: row.querySelector('.e-note').value.trim()
+    })).filter(i => i.name);
+    if (!name || !ingredients.length) return showToast('請填寫配方名稱與至少一項原料');
+
+    const old = recipes.find(r => r.id === editingRecipeId);
+    let recipe = tidy({
+      ...old, id: old?.id || 'C' + Date.now(), name, ingredients,
+      category: $('modalRecipeCategory').value,
+      unitWeight: parseFloat($('modalMoldWeight').value) || 0,
+      note: $('modalRecipeNote').value.trim(),
+      defaultLoss: parseFloat($('modalDefaultLoss').value) || 0
+    });
+    if (configured()) {
+      showToast('儲存中...');
+      try {
+        const data = await api({
+          recipe: { ...recipe, id: isCloudId(recipe.id) ? recipe.id : '' },
+          baseVersion: recipe.version
+        });
+        recipe = tidy(data.recipe);
+      } catch (e) {
+        return showToast('尚未儲存：' + e.message);
+      }
+    }
+    const idx = recipes.findIndex(r => r.id === old?.id);
+    if (idx >= 0) recipes[idx] = recipe; else recipes.push(recipe);
+    activeRecipeId = recipe.id;
+    delete checkedMap[recipe.id];
+    saveRecipes();
+    refreshCategories();
+    $('recipeModal').classList.add('hidden');
+    showToast('配方已儲存');
+    if (old) applyRecipeToWorkspace(recipe, false);
+    else { selectedCategory = 'all'; renderCategoryPills(); renderDropdown(); }
+  });
+
+  rebind('btnDeleteRecipe', async () => {
+    const r = getActiveRecipe();
+    if (recipes.length <= 1) return showToast('至少需保留一個配方');
+    if (!confirm(`確定刪除「${r.name}」？全店都會看不到。`)) return;
+    if (configured() && isCloudId(r.id)) {
+      try { await api({ action: 'delete', id: r.id, baseVersion: r.version }); }
+      catch (e) { return showToast('尚未刪除：' + e.message); }
+    }
+    recipes = recipes.filter(x => x.id !== r.id);
+    activeRecipeId = recipes[0].id;
+    saveRecipes();
+    showToast('已刪除配方');
+    showHomeView();
+  });
+
+  recipes = recipes.map(tidy);
+  refreshCategories();
+  showHomeView();
+  if (configured()) sync().catch(() => showToast('目前離線，使用本機配方'));
+})();
+</script>
+</body>
+</html>
