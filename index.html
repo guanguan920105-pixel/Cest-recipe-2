@@ -1555,7 +1555,7 @@
     if (selectedCategory !== 'all' && !CATEGORIES.includes(selectedCategory)) selectedCategory = 'all';
     ['modalRecipeCategory', 'visionRecipeCategory'].forEach(id => {
       const sel = $(id), cur = sel.value;
-      sel.replaceChildren(...CATEGORIES.map(c => new Option(c, c)));
+      sel.replaceChildren(...(CATEGORIES.length ? [] : [new Option('請選擇分類', '')]), ...CATEGORIES.map(c => new Option(c, c)), new Option('＋ 新增分類…', '__new'));
       if (CATEGORIES.includes(cur)) sel.value = cur;
     });
   }
@@ -1841,7 +1841,7 @@
     body.compact > header { visibility: hidden; }
     #miniBar, #dock { display: none; position: fixed; left: 0; right: 0; z-index: 40; background: #fff; }
     body.compact #miniBar { display: flex; top: 0; gap: 12px; justify-content: space-between; align-items: center;
-      padding: calc(.75rem + env(safe-area-inset-top)) 1rem .75rem; border-bottom: 1px solid #D6DFD9; }
+      padding: calc(.75rem + env(safe-area-inset-top)) 1rem .75rem; border-bottom: 1px solid #D6DFD9; box-shadow: 0 4px 14px rgba(30,43,36,.18); }
     body.working #dock { display: grid; bottom: 0; grid-template-columns: 1fr 1fr; gap: 12px;
       padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); border-top: 1px solid #D6DFD9; }
     #dock button { min-height: 52px; border-radius: 999px; font-size: 16px; font-weight: 600; }
@@ -1885,7 +1885,7 @@
   // 右滑返回
   let start = null;
   $('viewWork').addEventListener('touchstart', e => {
-    start = e.touches.length === 1 && !e.target.closest('input, select, textarea')
+    start = e.touches.length === 1 && !e.target.closest('input, select, textarea, table')
       ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
   }, { passive: true });
   $('viewWork').addEventListener('touchend', e => {
@@ -1895,6 +1895,54 @@
     start = null;
   }, { passive: true });
   update();
+})();
+</script>
+<script>
+/* 空白引導、新增分類、手機編輯排版 */
+(() => {
+  const $ = id => document.getElementById(id);
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    #btnResetChecks { display: none; }
+    #emptyGuide { display: none; }
+    #viewHome.is-empty > :not(#emptyGuide) { display: none !important; }
+    #viewHome.is-empty > #emptyGuide { display: block; }
+    @media (max-width: 639px) {
+      .edit-row { padding-bottom: .75rem; border-bottom: 1px solid #D6DFD9; }
+      .edit-row > * { font-size: 16px !important; min-height: 44px; min-width: 0; }
+      .edit-row > .e-name { grid-row: 1; grid-column: 1 / 8 !important; }
+      .edit-row > .e-amt { grid-row: 1; grid-column: 8 / 12 !important; }
+      .edit-row > :last-child { grid-row: 1; grid-column: 12 / 13 !important; }
+      .edit-row > .e-group { grid-row: 2; grid-column: 1 / 5 !important; }
+      .edit-row > .e-note { grid-row: 2; grid-column: 5 / 13 !important; }
+    }
+  </style>`);
+
+  $('viewHome').insertAdjacentHTML('afterbegin', `
+    <div id="emptyGuide" class="bg-paper border border-borderline rounded-2xl p-6 text-center space-y-4">
+      <p class="text-lg font-semibold text-ink">尚未載入配方</p>
+      <button id="btnGuide" type="button" class="w-full py-4 text-base font-semibold rounded-full bg-forest text-white">連線配方庫</button>
+    </div>`);
+  const check = () => $('viewHome').classList.toggle('is-empty', recipes.length === 0);
+  new MutationObserver(check).observe($('selectRecipeDropdown'), { childList: true });
+  check();
+  $('btnGuide').addEventListener('click', () => {
+    // 已解鎖時不能點解鎖鈕（那會登出），改為重新整理同步
+    if ($('btnLock').textContent.includes('登出')) location.reload();
+    else $('btnLock').click();
+  });
+
+  ['modalRecipeCategory', 'visionRecipeCategory'].forEach(id => {
+    const sel = $(id);
+    let previous = '';
+    sel.addEventListener('focus', () => { previous = sel.value; });
+    sel.addEventListener('change', () => {
+      if (sel.value !== '__new') { previous = sel.value; return; }
+      const name = (prompt('新分類名稱') || '').replace(/[<>",，]/g, '').trim();
+      if (!name || name === '__new') { sel.value = previous; return; }
+      if (![...sel.options].some(o => o.value === name)) sel.add(new Option(name, name), sel.options[sel.options.length - 1]);
+      sel.value = previous = name;
+    });
+  });
 })();
 </script>
 </body>
