@@ -1767,7 +1767,28 @@
 
   recipes = recipes.map(tidy);
   refreshCategories();
-  window.cestVision = async (image, mime) => (await api({ action: 'vision', image, mime })).recipe;
+  // 送出前把長邊縮到 1600px，縮圖失敗就用原圖
+  const shrink = (image, mime) => new Promise(resolve => {
+    const img = new Image();
+    const original = { image, mime };
+    img.onload = () => {
+      try {
+        const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        const small = c.toDataURL('image/jpeg', 0.85).split(',')[1];
+        resolve(small && small.length < image.length ? { image: small, mime: 'image/jpeg' } : original);
+      } catch (e) { resolve(original); }
+    };
+    img.onerror = () => resolve(original);
+    img.src = `data:${mime};base64,${image}`;
+  });
+  window.cestVision = async (image, mime) => (await api({ action: 'vision', ...(await shrink(image, mime)) })).recipe;
 
   rebind('btnConfirmVisionRecipe', async () => {
     const name = $('visionRecipeName').value.trim();
