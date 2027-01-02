@@ -1469,7 +1469,7 @@
         const parsed = await window.cestVision(pendingImageBase64, pendingImageMime);
         parsed.category = String(parsed.category || '').split('/').map(x => x.trim()).join(' / ');
         document.getElementById('visionRecipeName').value = parsed.name || '新辨識配方';
-        document.getElementById('visionRecipeCategory').value = CATEGORIES.includes(parsed.category) ? parsed.category : '常溫 / 燒菓子';
+        document.getElementById('visionRecipeCategory').value = CATEGORIES.includes(parsed.category) ? parsed.category : CATEGORIES[0];
         document.getElementById('visionUnitWeight').value = parsed.unitWeight || 0;
         const list = document.getElementById('visionIngredientsList');
         list.innerHTML = '';
@@ -1550,7 +1550,9 @@
   let seq = 0; // 登出或換人後，丟棄較早送出的同步結果
 
   function refreshCategories() {
-    recipes.forEach(r => { if (!CATEGORIES.includes(r.category)) CATEGORIES.push(r.category); });
+    // 分類只依配方（試算表）顯示，改名後不留舊按鈕
+    CATEGORIES.splice(0, CATEGORIES.length, ...new Set(recipes.map(r => r.category).filter(Boolean)));
+    if (selectedCategory !== 'all' && !CATEGORIES.includes(selectedCategory)) selectedCategory = 'all';
     ['modalRecipeCategory', 'visionRecipeCategory'].forEach(id => {
       const sel = $(id), cur = sel.value;
       sel.replaceChildren(...CATEGORIES.map(c => new Option(c, c)));
